@@ -768,6 +768,119 @@ ALL();select('HIS');
 })();
 </script>
 <!--AMENITY-ADDON-END-->
+<!--PANEL-ADDON-START-->
+<style>
+.pframe .pimg img{max-width:none}
+.pframe .pimg{cursor:zoom-in}
+.c48split{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:6;touch-action:none}
+.c48split::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.c48split:hover::after,.c48split.drag::after{background:#2f72c0}
+.c48split .grip{position:absolute;left:1px;top:50%;width:8px;height:44px;margin-top:-22px;border-radius:4px;background:#fff;border:1px solid #c9d1db;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.db.c48z{min-width:30px;padding:0 7px;font-weight:600}
+.db.c48pct{min-width:48px;padding:0 6px;font-size:11.5px;color:var(--mute)}
+#dPop{display:inline-flex;align-items:center;gap:5px}
+.c48toast{position:absolute;left:12px;right:12px;top:48px;z-index:8;background:#fff8e6;border:1px solid #e8cf8a;border-radius:8px;padding:9px 11px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.wrap.c48popped{grid-template-columns:1fr !important}
+.wrap.c48popped .side{display:none}
+.c48dock{position:absolute;right:10px;top:10px;z-index:7;font:inherit;font-size:12px;border:1px solid var(--rule);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+@media(max-width:820px){.c48split,#dPop,.c48dock{display:none !important}}
+</style>
+<script>
+(function(){
+ const wrap=document.querySelector('.wrap'),side=document.getElementById('side'),detail=document.getElementById('detail');
+ if(!wrap||!side||!detail)return;
+ const dh=detail.querySelector('.dh'),dbody=detail.querySelector('.dbody');
+ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+ /* 1. Resizable column: drag the left edge of the panel */
+ const sp=document.createElement('div');sp.className='c48split';sp.title='Drag to resize the panel · double-click to reset';sp.innerHTML='<span class="grip"></span>';side.appendChild(sp);
+ function setW(w){const W=wrap.getBoundingClientRect().width;w=Math.max(300,Math.min(W-360,w));wrap.style.gridTemplateColumns=`minmax(0,1fr) ${Math.round(w)}px`;return w}
+ const sw=+LS.get('c48sideW');if(sw&&innerWidth>820)setW(sw);
+ let drag=null;
+ sp.addEventListener('pointerdown',e=>{drag={x:e.clientX,w:side.getBoundingClientRect().width};sp.classList.add('drag');sp.setPointerCapture(e.pointerId);e.preventDefault()});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;setW(drag.w-(e.clientX-drag.x))});
+ sp.addEventListener('pointerup',()=>{if(!drag)return;drag=null;sp.classList.remove('drag');LS.set('c48sideW',side.getBoundingClientRect().width)});
+ sp.addEventListener('dblclick',()=>{wrap.style.gridTemplateColumns='';LS.set('c48sideW','')});
+ /* 2. Panel zoom: A− / % / A+ scales everything in the panel */
+ let pz=+LS.get('c48panelZ')||1;
+ const mk=(id,txt,lab,cls)=>{const b=document.createElement('button');b.className='db '+(cls||'');b.id=id;b.innerHTML=txt;b.setAttribute('aria-label',lab);b.title=lab;return b};
+ const bOut=mk('dZo','A−','Smaller text and drawings in this panel','c48z'),bPct=mk('dZr','100%','Reset panel size','c48pct'),bIn=mk('dZi','A+','Larger text and drawings in this panel','c48z');
+ const bPop=mk('dPop','⧉ Pop out','Open this panel in its own window');
+ const ref=document.getElementById('dPrev');[bOut,bPct,bIn,bPop].forEach(b=>dh.insertBefore(b,ref));
+ function applyZ(){dbody.style.zoom=pz;bPct.textContent=Math.round(pz*100)+'%';LS.set('c48panelZ',pz)}
+ bIn.onclick=()=>{pz=Math.min(2.5,+(pz+.1).toFixed(2));applyZ()};bOut.onclick=()=>{pz=Math.max(.7,+(pz-.1).toFixed(2));applyZ()};bPct.onclick=()=>{pz=1;applyZ()};applyZ();
+ /* 3. Pinch / ctrl+wheel and double-click zoom on drawings in the docked panel */
+ const pframe=document.getElementById('pframe');
+ if(pframe){pframe.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;const b=pframe.querySelector(e.deltaY<0?'#pzi':'#pzo');if(b){e.preventDefault();b.click()}},{passive:false});
+  pframe.addEventListener('dblclick',e=>{if(e.target.closest('.ptools'))return;const b=pframe.querySelector(e.shiftKey?'#pzo':'#pzi');if(b){e.preventDefault();b.click()}})}
+ /* 4. Pop-out window: mirrors the panel; buttons and tabs in the window drive the main page */
+ let win=null,obs=null,dock=null;
+ function toast(msg){const t=document.createElement('div');t.className='c48toast';t.textContent=msg;detail.appendChild(t);setTimeout(()=>t.remove(),7000)}
+ function pathOf(el,root){const p=[];while(el&&el!==root){const par=el.parentElement;if(!par)return null;p.unshift([...par.children].indexOf(el));el=par}return el===root?p:null}
+ function byPath(root,p){let el=root;for(const i of p){if(!el||!el.children[i])return null;el=el.children[i]}return el}
+ const POPCSS=`html,body{margin:0;height:100%;background:#fff}
+ .c48bar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#163f73;color:#fff;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:20}
+ .c48bar .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c48bar button{font:inherit;font-size:12.5px;height:30px;min-width:32px;padding:0 9px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+ .c48bar button:hover{background:rgba(255,255,255,.22)}.c48bar .pct{min-width:52px}
+ #mirror{position:fixed!important;top:46px;left:0;right:0;bottom:24px;box-shadow:none}
+ #mirror .c48z,#mirror .c48pct,#mirror #dPop,#mirror .c48split,#mirror .c48toast{display:none!important}
+ #mirror .pframe .pimg{max-height:none;height:min(78vh,1200px)}#mirror .pframe svg.sf{max-height:78vh}
+ .c48empty{position:fixed;top:46px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#5b6573;font:14px system-ui,sans-serif;padding:24px;text-align:center}
+ .c48hint{position:fixed;left:0;right:0;bottom:0;height:24px;line-height:24px;font:11.5px system-ui,sans-serif;color:#5b6573;padding:0 12px;background:#f7f8fa;border-top:1px solid #e3e7ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+ function popHTML(){const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${document.baseURI.replace(/"/g,'&quot;')}"><title>Property details · CREATE48 site map</title><style>${css}\n${POPCSS}</style></head><body>
+  <div class="c48bar"><span class="t" id="ttl">Property details</span><button id="wzo" title="Smaller">A−</button><button id="wzr" class="pct" title="Reset size">100%</button><button id="wzi" title="Larger">A+</button><button id="wdock" title="Put the panel back in the map page">Dock back</button></div>
+  <section class="detail" id="mirror" aria-label="Property details"></section><div class="c48empty" id="empty" hidden>Click a property on the map to show its details here.</div><div class="c48hint">Pinch or Ctrl/⌘ + scroll to zoom a drawing · drag to pan · double-click to zoom in (Shift + double-click to zoom out) · A+ / A− resize everything</div></body></html>`}
+ function wireWin(){const d=win.document,mir=d.getElementById('mirror');let wz=pz;
+  const setWZ=()=>{const b=mir.querySelector('.dbody');if(b)b.style.zoom=wz;d.getElementById('wzr').textContent=Math.round(wz*100)+'%'};
+  d.getElementById('wzi').onclick=()=>{wz=Math.min(3,+(wz+.1).toFixed(2));setWZ()};d.getElementById('wzo').onclick=()=>{wz=Math.max(.6,+(wz-.1).toFixed(2));setWZ()};d.getElementById('wzr').onclick=()=>{wz=1;setWZ()};
+  d.getElementById('wdock').onclick=()=>{win.close();undock()};
+  // local drawing zoom state (window only)
+  let iz=1,pv=null;
+  function localZoom(f,cx,cy){const sv=mir.querySelector('.pframe svg.sf');if(sv){const v=sv.getAttribute('viewBox').split(' ').map(Number);if(!pv)pv=v.slice();
+     const w=Math.min(pv[2]*1.5,Math.max(pv[2]/12,v[2]*f)),h=w*pv[3]/pv[2];const ax=cx==null?.5:cx,ay=cy==null?.5:cy;const px=v[0]+v[2]*ax,py=v[1]+v[3]*ay;sv.setAttribute('viewBox',[px-w*ax,py-h*ay,w,h].join(' '));return}
+    const box=mir.querySelector('.pframe .pimg'),img=box&&box.querySelector('img');if(!img)return;const r=box.getBoundingClientRect();const ax=cx==null?.5:cx,ay=cy==null?.5:cy;
+    const ox=box.scrollLeft+r.width*ax,oy=box.scrollTop+r.height*ay;const nz=Math.min(8,Math.max(1,iz/f));const k=nz/iz;iz=nz;img.style.width=(iz*100)+'%';box.scrollLeft=ox*k-r.width*ax;box.scrollTop=oy*k-r.height*ay}
+  function resetLocal(){const sv=mir.querySelector('.pframe svg.sf');if(sv&&pv){sv.setAttribute('viewBox',pv.join(' '))}const img=mir.querySelector('.pframe .pimg img');if(img){img.style.width='100%'}iz=1}
+  mir.addEventListener('wheel',e=>{const fr=e.target.closest('.pframe');if(!fr||!(e.ctrlKey||e.metaKey))return;e.preventDefault();const t=fr.querySelector('svg.sf,.pimg');const r=t.getBoundingClientRect();localZoom(e.deltaY<0?.8:1.25,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+  mir.addEventListener('dblclick',e=>{const fr=e.target.closest('.pframe');if(!fr||e.target.closest('.ptools'))return;const t=fr.querySelector('svg.sf,.pimg');const r=t.getBoundingClientRect();localZoom(e.shiftKey?1.6:.6,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
+  let pd=null;
+  mir.addEventListener('pointerdown',e=>{const fr=e.target.closest('.pframe');if(!fr||e.target.closest('.ptools'))return;const sv=fr.querySelector('svg.sf'),box=fr.querySelector('.pimg');
+   if(sv){const v=sv.getAttribute('viewBox').split(' ').map(Number);pd={sv,v,x:e.clientX,y:e.clientY,r:sv.getBoundingClientRect()}}else if(box&&iz>1){pd={box,x:e.clientX,y:e.clientY,l:box.scrollLeft,t:box.scrollTop}}
+   if(pd){try{e.target.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}});
+  mir.addEventListener('pointermove',e=>{if(!pd)return;if(pd.sv){const dx=(e.clientX-pd.x)*pd.v[2]/pd.r.width,dy=(e.clientY-pd.y)*pd.v[3]/pd.r.height;pd.sv.setAttribute('viewBox',[pd.v[0]-dx,pd.v[1]-dy,pd.v[2],pd.v[3]].join(' '))}else{pd.box.scrollLeft=pd.l-(e.clientX-pd.x);pd.box.scrollTop=pd.t-(e.clientY-pd.y)}});
+  mir.addEventListener('pointerup',()=>pd=null);
+  mir.addEventListener('click',e=>{
+   const zb=e.target.closest('#pzi,#pzo,#pzr');if(zb){e.preventDefault();if(zb.id==='pzr')resetLocal();else localZoom(zb.id==='pzi'?.67:1.5);return}
+   const a=e.target.closest('a[href]');if(a)return; // links open normally
+   const t=e.target.closest('button,[role="tab"],tr[data-id],[onclick]')||e.target;const p=pathOf(t,mir);if(!p)return;const m=byPath(detail,p);if(m){e.preventDefault();m.click()}});
+  win.__c48={setWZ,resetLocal:()=>{pv=null;iz=1}};
+ }
+ let lastName='';
+ function sync(){if(!win||win.closed){undock();return}const d=win.document,mir=d.getElementById('mirror');if(!mir)return;
+  const hidden=detail.hidden;d.getElementById('empty').hidden=!hidden;mir.style.display=hidden?'none':'';
+  if(hidden){d.getElementById('ttl').textContent='Property details';return}
+  const ob=mir.querySelector('.dbody'),st=ob?ob.scrollTop:0;mir.innerHTML=detail.innerHTML;
+  const P=(typeof sel!=='undefined'&&sel)?PROPS.find(q=>q.id===sel):null;const name=P?P.name:'Property details';d.getElementById('ttl').textContent=name;d.title=name+' · CREATE48 site map';
+  const nb=mir.querySelector('.dbody');if(nb){nb.scrollTop=name===lastName?st:0}lastName=name;win.__c48.resetLocal();win.__c48.setWZ()}
+ let raf=0;const queue=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;sync()})};
+ function undock(){if(obs){obs.disconnect();obs=null}wrap.classList.remove('c48popped');if(dock){dock.remove();dock=null}win=null;bPop.innerHTML='⧉ Pop out'}
+ function popout(){if(win&&!win.closed){win.focus();return}
+  const w=Math.min(screen.availWidth||1200,Math.max(520,Math.round(side.getBoundingClientRect().width*1.25)));
+  let nw=null;try{nw=window.open('','c48detail',`popup=yes,width=${w},height=${Math.min(screen.availHeight||900,1000)}`)}catch(e){nw=null}
+  if(!nw){toast('Your browser blocked the pop-out window. Allow pop-ups for this page and try again, or use A+ / A− and drag the panel edge to resize it here.');return}
+  try{nw.document.open();nw.document.write(popHTML());nw.document.close()}catch(e){try{nw.close()}catch(_){}toast('This page can’t open a pop-out window here. Open the map at create48.github.io/create48-site-map to pop the panel out.');return}
+  win=nw;wireWin();sync();
+  obs=new MutationObserver(queue);obs.observe(detail,{subtree:true,childList:true,attributes:true,characterData:true});
+  wrap.classList.add('c48popped');dock=document.createElement('button');dock.className='c48dock';dock.textContent='⧉ Dock the details panel';dock.onclick=()=>{try{win.close()}catch(_){}undock()};document.getElementById('mapbox').appendChild(dock);
+  bPop.innerHTML='⧉ In window';
+  const t=setInterval(()=>{if(!win||win.closed){clearInterval(t);undock()}},800);
+  window.addEventListener('beforeunload',()=>{try{win&&win.close()}catch(_){}});
+ }
+ bPop.onclick=popout;
+})();
+</script>
+<!--PANEL-ADDON-END-->
+
 <!--MOBILE-ADDON-START-->
 <style>
 .fullmap{display:none;font-size:12px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--rule);border-radius:6px;padding:4px 9px;background:#fff;margin-top:6px}
