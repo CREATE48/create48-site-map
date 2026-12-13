@@ -1069,6 +1069,28 @@ ALL();select('HIS');
 })();
 </script>
 <!--MOBILE-ADDON-END-->
+<!--LEGEND-ADDON-START-->
+<style>
+.legend .lgtoggle{font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+.legend.closed>:not(.lgtoggle){display:none!important}
+.legend.closed{padding:6px 10px}
+</style>
+<script>
+(function(){
+ const lg=document.querySelector('.legend');if(!lg)return;
+ let t=lg.querySelector('.lgtoggle');
+ if(!t){t=document.createElement('div');t.className='lgtoggle';lg.prepend(t);t.onclick=()=>lg.classList.toggle('closed')}
+ t.setAttribute('role','button');t.setAttribute('tabindex','0');
+ const label=()=>{const c=lg.classList.contains('closed');t.textContent=c?'Legend ▸':'Legend ▾';t.setAttribute('aria-expanded',String(!c))};
+ let saved=null;try{saved=localStorage.getItem('c48-legend')}catch(e){}
+ if(saved==='open')lg.classList.remove('closed');else lg.classList.add('closed');
+ label();
+ t.addEventListener('click',()=>{label();try{localStorage.setItem('c48-legend',lg.classList.contains('closed')?'closed':'open')}catch(e){}});
+ t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click()}});
+})();
+</script>
+<!--LEGEND-ADDON-END-->
+
 
 
 </body>
