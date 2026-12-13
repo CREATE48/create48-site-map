@@ -1,0 +1,35 @@
+name: Overflight logger
+# Polls a public ADS-B feed for ~54 minutes each hour and counts low aircraft passes over each site-map property.
+# Results go to the flight-data branch (runs/*.json and overfly.json); main is only read.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: flight-log
+  cancel-in-progress: false
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          ref: flight-data
+          path: fd
+      - name: Log overflights
+        run: python3 site/flight/flight_logger.py --index site/index.html --out fd --minutes 54 --interval 15
+      - name: Save results
+        run: |
+          cd fd
+          git config user.name "overflight-logger"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Overflight log $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin flight-data && git push -q origin HEAD:flight-data && break; sleep 10; done
