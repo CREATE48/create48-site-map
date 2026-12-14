@@ -1075,16 +1075,18 @@ ALL();select('HIS');
  // ---- airport traffic panel ----
  let APT=(typeof AIRPORTS!=='undefined'&&AIRPORTS)||null,aptFail=false,aptT=null;
  const f1=v=>v==null?'—':(v<10?v.toFixed(1):Math.round(v));
- function loadApt(){fetch(APT_URL+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.airports){APT=d;aptFail=false}else aptFail=!APT;paintApt()}).catch(()=>{aptFail=!APT;paintApt()})}
+ const APT_SRC=[APT_URL,'https://cdn.jsdelivr.net/gh/CREATE48/create48-site-map@flight-data/airports.json'];let aptWhy='';
+ function loadApt(){let miss=0,err=0;const tryN=i=>{if(i>=APT_SRC.length){if(!APT){aptFail=true;aptWhy=miss?'none':'net'}paintApt();return}
+  fetch(APT_SRC[i]+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok){miss++;return null}return r.json()}).then(d=>{if(d&&d.airports){APT=d;aptFail=false;aptWhy='';paintApt()}else tryN(i+1)}).catch(()=>{err++;tryN(i+1)})};tryN(0)}
  function paintApt(){if(ap.style.display==='none')return;
-  if(!APT){ap.innerHTML='<h4>Airport traffic</h4>'+(aptFail?'Couldn\'t load the hourly counts in this view. They show on the <a href="'+PAGES+'" target="_blank" rel="noopener">public map copy</a>.':'Loading…');return}
+  if(!APT){ap.innerHTML='<h4>Airport traffic</h4>'+(!aptFail?'Loading…':aptWhy==='none'?'The airport logger is still recording its first hour of takeoffs and landings at Sea-Tac, Boeing Field and Renton. Counts appear here once that run finishes; this panel checks again every few minutes.':/github\.io$/.test(location.hostname)?'Couldn\'t reach the airport counts just now (network or browser blocking). This panel will try again in a few minutes.':'Couldn\'t load the hourly counts in this view. They show on the <a href="'+PAGES+'" target="_blank" rel="noopener">public map copy</a>.');return}
   const A=APT.airports,L=APT.latest_run;const anyWeek=Object.values(A).some(a=>a.week&&a.week.hours>=6);
   const tr=(a,w)=>{const s=a[w];if(!s||!s.hours)return '<td colspan="3" style="color:var(--mute)">no data yet</td>';return '<td>'+f1(s.dep_hr)+'</td><td>'+f1(s.arr_hr)+'</td><td>'+(s.gap_all!=null?f1(s.gap_all)+' min':'—')+'</td>'};
   ap.innerHTML='<h4>Airport traffic · per hour</h4><table><thead><tr><th></th><th>Takeoffs</th><th>Landings</th><th>Avg gap</th></tr></thead><tbody>'+
    Object.values(A).map(a=>'<tr><td><b>'+esc(a.name)+'</b><br><span style="color:var(--mute);font-size:11px">latest hour</span></td>'+tr(a,'latest')+'</tr>'+
     '<tr><td style="color:var(--mute);font-size:11px">'+(anyWeek?'7-day average':'24-hour average')+'</td>'+tr(a,anyWeek?'week':'day')+'</tr>').join('')+'</tbody></table>'+
    '<div class="sm">'+(L?'Latest hour: '+esc(L.from)+'–'+esc(L.to)+'. ':'')+'Updated about hourly from public ADS-B positions (volunteer receivers). A takeoff or landing is counted when an aircraft leaves or touches the ground within ~3.5 mi of the field; aircraft without ADS-B or outside receiver coverage are missed, so treat these as minimums. "Avg gap" is the average time between consecutive takeoffs or landings.</div>'}
- ab.onclick=()=>{const on=ap.style.display!=='block';ap.style.display=on?'block':'none';ab.classList.toggle('on',on);clearInterval(aptT);if(on){paintApt();loadApt();aptT=setInterval(loadApt,10*60*1000)}};
+ ab.onclick=()=>{const on=ap.style.display!=='block';ap.style.display=on?'block':'none';ab.classList.toggle('on',on);clearInterval(aptT);if(on){paintApt();loadApt();aptT=setInterval(loadApt,5*60*1000)}};
 })();
 </script>
 <!--CONDITIONS-ADDON-END-->
