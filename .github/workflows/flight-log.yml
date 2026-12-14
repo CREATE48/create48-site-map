@@ -1,6 +1,6 @@
-name: Overflight logger
-# Polls a public ADS-B feed for ~54 minutes each hour and counts low aircraft passes over each site-map property.
-# Results go to the flight-data branch (runs/*.json and overfly.json); main is only read.
+name: Airport traffic logger
+# Polls a public ADS-B feed for ~54 minutes each hour and counts takeoffs and landings at Sea-Tac, Boeing Field and Renton.
+# Results go to the flight-data branch (airport-runs/*.json and airports.json); main is only read.
 on:
   schedule:
     - cron: '7 * * * *'
@@ -23,13 +23,13 @@ jobs:
         with:
           ref: flight-data
           path: fd
-      - name: Log overflights
-        run: python3 site/flight/flight_logger.py --index site/index.html --out fd --minutes 54 --interval 15
+      - name: Log takeoffs and landings
+        run: python3 site/flight/airport_logger.py --out fd --minutes 54 --interval 10
       - name: Save results
         run: |
           cd fd
-          git config user.name "overflight-logger"
+          git config user.name "airport-logger"
           git config user.email "actions@users.noreply.github.com"
           git add -A
-          git commit -q -m "Overflight log $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git commit -q -m "Airport traffic log $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3; do git pull -q --rebase origin flight-data && git push -q origin HEAD:flight-data && break; sleep 10; done
