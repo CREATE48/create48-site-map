@@ -9,6 +9,9 @@ For each PROPS entry with lat/lon that has no COND.p entry, it computes:
   ht  Landsat summer surface temperature, 1/4-mile mean, and its difference from the other sites on the same days
   el  [elevation ft, min ft, max ft within 1/4 mile] (AWS terrain tiles, z12)
   tr  WSDOT 2025 state-route AADT within 1/4 mile and 1 mile
+Properties that leave the map are moved to COND.arch (kept for future use, not shown). When a new property is
+within 1 mile of a current or archived one, its regional data (climate, air) is reused from it; within 0.1 mile,
+everything is reused.
 Needs: pip install numpy pandas pillow rasterio pyproj --break-system-packages
 """
 import argparse, collections, glob, io, json, math, os, re, statistics as st, sys, urllib.parse, urllib.request
@@ -176,24 +179,48 @@ if __name__ == '__main__':
     m = re.search(r'/\*COND-DATA-START\*/const COND=(.*?);/\*COND-DATA-END\*/', h, re.S)
     if not m: sys.exit('COND data block not found')
     C = json.loads(m.group(1))
+    C.setdefault('arch', {})
+    ids = {p['id'] for p in props}
+    gone = [k for k in C['p'] if k not in ids]
+    for k in gone:  # keep for future use with its location
+        C['arch'][k] = C['p'].pop(k)
     todo = [p for p in props if 'lat' in p and p['id'] not in C['p']]
-    gone = [k for k in C['p'] if k not in {p['id'] for p in props}]
-    for k in gone: del C['p'][k]
-    if not todo:
-        print(json.dumps({'added': [], 'removed': gone}))
-    else:
-        # heat needs every site on the same days to compute the difference from the other sites
-        pts = {p['id']: (p['lat'], p['lon']) for p in props if 'lat' in p}
-        L = lst_means(pts) if todo else {}
-        days = [d for d in set(d for v in L.values() for d in v) if sum(d in v for v in L.values()) >= 0.9 * len(pts)]
+    loc = {p['id']: (p['lat'], p['lon']) for p in props if 'lat' in p}
+    def near(lat, lon):
+        """closest stored entry (current or archived) with its distance in miles"""
+        best = None
+        for pool in (C['p'], C['arch']):
+            for k, v in pool.items():
+                ll = loc.get(k) or tuple(v.get('ll') or ())
+                if len(ll) != 2: continue
+                d = mi(lat, lon, ll[0], ll[1])
+                if best is None or d < best[0]: best = (d, v)
+        return best
+    for k in C['p']:
+        if k in loc: C['p'][k]['ll'] = list(loc[k])
+    reused = []
+    if todo:
+        need_heat = []
         for p in todo:
+            nb = near(p['lat'], p['lon'])
+            if nb and nb[0] <= 0.1 and nb[1].get('ht', {}).get('m') is not None:
+                C['p'][p['id']] = dict(nb[1], ll=[p['lat'], p['lon']]); reused.append(p['id'] + ':all')
+            else:
+                need_heat.append(p)
+        L = lst_means({p['id']: (p['lat'], p['lon']) for p in props if 'lat' in p}) if need_heat else {}
+        days = [d for d in set(d for v in L.values() for d in v) if sum(d in v for v in L.values()) >= 0.9 * len(L or [1])]
+        for p in need_heat:
             i = p['id']; lat, lon = p['lat'], p['lon']
-            rows, sites = air(lat, lon, a.work)
+            nb = near(lat, lon)
+            if nb and nb[0] <= 1.0:
+                cl, rows, sites = nb[1]['cl'], nb[1]['aq'], nb[1]['aqs']; reused.append(i + ':climate+air')
+            else:
+                cl = climate(lat, lon); rows, sites = air(lat, lon, a.work)
             mine = [L[i][d] for d in days if d in L.get(i, {})]
             diff = [L[i][d] - st.mean(v[d] for v in L.values() if d in v) for d in days if d in L.get(i, {})]
-            C['p'][i] = {'nz': noise(lat, lon), 'cl': climate(lat, lon), 'aq': rows, 'aqs': sites,
+            C['p'][i] = {'nz': noise(lat, lon), 'cl': cl, 'aq': rows, 'aqs': sites,
                          'ht': {'m': round(st.mean(mine), 1) if mine else None, 'p90': None, 'd': round(st.mean(diff), 1) if diff else 0.0, 'n': len(mine)},
-                         'el': elevation(lat, lon), 'tr': traffic(lat, lon)}
-        print(json.dumps({'added': [p['id'] for p in todo], 'removed': gone}))
+                         'el': elevation(lat, lon), 'tr': traffic(lat, lon), 'll': [lat, lon]}
+    print(json.dumps({'added': [p['id'] for p in todo], 'archived': gone, 'reused': reused}))
     h = h[:m.start(1)] + json.dumps(C, separators=(',', ':')) + h[m.end(1):]
     open(a.html, 'w', encoding='utf-8').write(h)
