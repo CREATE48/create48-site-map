@@ -1,0 +1,1 @@
+{"v":1,"start":1797766563,"end":1797769803,"interval":10.0,"polls":324,"fails":0,"sources":{"api.adsb.lol":324},"events":[{"t":1797767673,"apt":"BFI","k":"arr","hex":"a3e89a","cs":"OAE2703","ty":"B763","how":"air-ground"},{"t":1797768613,"apt":"BFI","k":"arr","hex":"acb633","cs":"UPS990","ty":"B763","how":"air-ground"}]}
