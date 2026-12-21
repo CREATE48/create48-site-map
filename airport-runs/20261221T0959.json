@@ -1,0 +1,1 @@
+{"v":1,"start":1797847176,"end":1797850416,"interval":10.0,"polls":324,"fails":0,"sources":{"api.adsb.lol":324},"events":[{"t":1797848096,"apt":"SEA","k":"arr","hex":"abe1eb","cs":"FDX710","ty":"B77L","how":"air-ground"},{"t":1797849236,"apt":"SEA","k":"dep","hex":"71c577","cs":"KAL048","ty":"B78X","how":"ground-air"}]}
