@@ -1,0 +1,1 @@
+{"v":1,"start":1797850504,"end":1797853744,"interval":10.0,"polls":324,"fails":0,"sources":{"api.adsb.lol":324},"events":[{"t":1797851034,"apt":"BFI","k":"dep","hex":"ad5621","cs":"ALFT","ty":"EC35","how":"ground-air"},{"t":1797851634,"apt":"BFI","k":"dep","hex":"a8dcb8","cs":"N670LF","ty":"PC12","how":"ground-air"}]}
