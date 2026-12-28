@@ -580,6 +580,55 @@ ALL();select('HIS');
 })();
 </script>
 <!--CLEANUP-ADDON-END-->
+<!--WARN-ADDON-START-->
+<style>
+#zWarn.on{background:#a8480a;color:#fff;border-color:#a8480a}
+.warnbox{border:1px solid #eed9c8;background:#fdf8f4;border-radius:8px;padding:9px 11px;margin:12px;font-size:12.5px}
+.warnbox h4{margin:0 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#a8480a}
+.warnbox .it{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #f0e2d6;padding:7px 0;font:inherit;color:inherit;cursor:pointer}
+.warnbox .it:hover b,.warnbox .it:focus-visible b{text-decoration:underline}
+.warnbox .sm{color:var(--mute);font-size:11.5px}
+.warnbox a{color:var(--acc)}
+</style>
+<script>
+/*WARN-DATA-START*/const WARN={"asof":"2026-12-27","items":[{"id":"W1","co":"Genie Industries / Terex USA","site":"North Bend logistics and parts plant (2 buildings)","addr":"47010 and 47020 SE 144th St","city":"North Bend","area":"Secondary","la":47.47007,"lo":-121.71282,"start":"2026-07-20","closed":"By 2026-11-30","recv":"2026-05-21","use":"Stage + Hub","sf":"About 192,400 SF (149,786 + 42,615)","sfn":192401,"specs":"24-25 ft clear (large building), 22 ft (small); 6 + 12 grade doors; 28 + 18 docks; about 19,300 SF office","zone":"EP","av":"For lease, available now","avd":"2026-12-17","src":"https://www.commercialsearch.com/commercial-property/us/wa/north-bend/47000-47020-se-144th-street/","fly":"Clear"},{"id":"W2","co":"Republic National Distributing Company","site":"Auburn distribution center (Prologis Park Auburn 5)","addr":"6408 S 287th St","city":"Auburn","area":"Kent Valley","la":47.3463,"lo":-122.25408,"start":"2026-07-17","closed":"","recv":"2026-05-21","use":"Stage + Hub","sf":"283,832 SF (one listing line says 287,832)","sfn":283832,"specs":"32 ft clear; 4 grade doors; 64 docks; 26,060 SF office; 3,000 amps, 480 V 3-phase; built 2018","zone":"M1","av":"For lease, available Jan 1, 2027","avd":"2026-12-14","src":"https://www.commercialcafe.com/commercial-property/us/wa/auburn/6408-south-287th-street/","fly":"Clear"},{"id":"W3","co":"Rise Baking Company","site":"Kent pie plant (Kent East Corporate Park, Building F)","addr":"21331 88th Pl S, Bldg F","city":"Kent","area":"Kent Valley","la":47.41024,"lo":-122.22199,"start":"2026-08-07","closed":"","recv":"2026-03-12","use":"Stage + support","sf":"76,080 SF","sfn":76080,"specs":"24 ft clear; 2 grade doors; 15 docks; 11,702 SF office; 3,000 amps","zone":"I2","av":"Marketed for lease in the owner's broker flyer","avd":"Aug 2026 flyer","src":"https://images.loopnet.ca/d2/fzfuTkXcnpBav6CMY6amoe7WzdlEZT_npN3Tf9cWsy0/Kent%20East%20Corporate%20Park.pdf","fly":"Moderate"},{"id":"W4","co":"Walmart","site":"Federal Way store and auto center","addr":"1900 S 314th St","city":"Federal Way","area":"Secondary","la":47.32146,"lo":-122.31022,"start":"2025-10-31","closed":"2025-10-31","recv":"2025-09-29","use":"Stage + Hub","sf":"128,711 SF store + 5,579 SF auto center","sfn":134290,"specs":"9.95 AC plus a 1.3 AC parcel; clear height not published","zone":"CF","av":"For sale, price not published","avd":"seen 2026-12-27","src":"https://www.crexi.com/properties/2480991/washington-former-walmart","fly":"Moderate"},{"id":"W5","co":"MacMillan-Piper","site":"SODO transload warehouse and yard","addr":"1762 6th Ave S","city":"Seattle","area":"Secondary","la":47.5872,"lo":-122.32487,"start":"2025-07-10","closed":"","recv":"2025-07-10","use":"Stage + support","sf":"110,613 SF building + 110,000 SF yard","sfn":110613,"specs":"24 ft clear; 24+ docks; 5.2 AC; grade doors not stated","zone":"MML U/85","av":"Offered for lease (listed Jan 22, 2026; confirm it is still open)","avd":"seen 2026-12-27","src":"https://images.loopnet.ca/d2/Ht56tauUvdCQEqf7yheCWMU4TWjRZq8Qi8-1dr8Kf6g/17626thAveSBrochureUpdated.pdf","fly":"Moderate"},{"id":"W6","co":"Car Toys","site":"Auburn distribution center (Emerald Corporate Park, Bldg C, Suite 100)","addr":"4104 C St NE, Suite 100","city":"Auburn","area":"Kent Valley","la":47.34377,"lo":-122.22632,"start":"2025-10-20","closed":"","recv":"2025-08-19","use":"Stage (1-2)","sf":"38,628 SF","sfn":38628,"specs":"30 ft clear; 1 grade door; 7 docks; 1,990 SF office","zone":"M1","av":"For lease, available now","avd":"2026-11-16","src":"https://www.commercialcafe.com/commercial-property/us/wa/auburn/emerald-corporate-park-suite-100/","fly":"Clear"},{"id":"W7","co":"Great Floors","site":"Shoreline store (Aurora Village Marketplace)","addr":"1345 N 205th St","city":"Shoreline","area":"Secondary","la":47.77687,"lo":-122.34251,"start":"2026-01-12","closed":"","recv":"2025-11-13","use":"Hub only","sf":"23,484 SF","sfn":23484,"specs":"Single big-box retail space; ceiling height and doors not published","zone":"MB","av":"Offered for sublease","avd":"2026-05-06","src":"https://cbaimage.commercialmls.com/content/upload/photos/pdf/FL/69a8b129937fa17c14950969_1345_n_205th_st_flyer.pdf","fly":"Clear"}]};/*WARN-DATA-END*/
+(function(){
+ if(typeof WARN==='undefined'||!WARN.items)return;
+ const DB='https://esd.wa.gov/employer-requirements/layoffs-and-employee-notifications/worker-adjustment-and-retraining-notification-warn-layoff-and-closure-database';
+ const C='#a8480a',I=WARN.items;let on=true;
+ const g=document.createElementNS(NS,'g');svg.appendChild(g);
+ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const dt=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):s;
+ const inv=()=>{const cw=svg.clientWidth||820;return (cw<760?Math.min(2.2,Math.pow(820/cw,.85)):1)/Math.max(1,Math.pow(W/vb.w,.85))};
+ function place(x,y){const pt=svg.createSVGPoint();pt.x=x;pt.y=y;const sp=pt.matrixTransform(svg.getScreenCTM());const mb=mapbox.getBoundingClientRect();
+  const px=sp.x-mb.left,py=sp.y-mb.top,pw=pop.offsetWidth,ph=pop.offsetHeight;const left=Math.max(8,Math.min(mb.width-pw-8,px-pw/2));const above=py-ph-14>=8;
+  pop.classList.toggle('below',!above);pop.style.left=left+'px';pop.style.top=(above?py-ph-14:py+14)+'px';pop.style.setProperty('--ax',Math.max(14,Math.min(pw-14,px-left))+'px');pop.style.visibility='visible'}
+ function show(w){const row=(a,b)=>b?`<div class="r"><span>${a}</span><span style="text-align:right">${esc(b)}</span></div>`:'';
+  pop.innerHTML=`<button class="x" aria-label="Close">×</button><h3>${esc(w.site)}</h3><div class="a">${esc(w.addr)}, ${esc(w.city)}</div>
+  ${row('Closure notice',w.co)}${row('Filed with state',dt(w.recv))}${row('Layoffs start',dt(w.start))}${row('Building',w.sf)}${row('Could suit',w.use)}${row('Flight path',w.fly)}${row('Zoning',w.zone)}
+  <div style="margin-top:6px;font-size:11.5px">${esc(w.specs)}</div>
+  <div style="margin-top:6px;font-size:11.5px"><b>${esc(w.av)}</b> (${esc(dt(w.avd))})</div>
+  <div style="margin-top:6px;font-size:11.5px">${/^https:\/\//.test(w.src)?`<a href="${esc(w.src)}" target="_blank" rel="noopener">Property source</a> · `:''}<a href="${DB}" target="_blank" rel="noopener">State notice database</a></div>`;
+  pop.style.display='block';pop.querySelector('.x').onclick=e=>{e.stopPropagation();pop.style.display='none'};place(X(w.lo),Y(w.la))}
+ function draw(){g.innerHTML='';svg.appendChild(g);if(!on)return;const k=inv();
+  for(const w of I){const x=X(w.lo),y=Y(w.la),r=11*k;const m=el('g',{style:'cursor:pointer',class:'warnm'},g);
+   el('path',{d:`M${x-r} ${y-r*.9}H${x+r}V${y+r*.35}L${x} ${y+r*1.15}L${x-r} ${y+r*.35}Z`,fill:C,stroke:'#fff','stroke-width':1.6*k,'stroke-linejoin':'round'},m);
+   el('text',{x,y:y+3.4*k,'text-anchor':'middle','font-size':12*k,'font-weight':800,fill:'#fff'},m).textContent='W';
+   el('title',{},m).textContent=w.co+', '+w.city+': closure notice filed';
+   m.addEventListener('pointerdown',e=>e.stopPropagation());m.addEventListener('click',e=>{e.stopPropagation();show(w)})}}
+ const _set=setVB;setVB=function(v,a){_set(v,a);draw()};
+ const btn=document.createElement('button');btn.id='zWarn';btn.className='on';btn.textContent='Closures';btn.title='Show or hide closure notices filed with the state (WARN)';
+ document.querySelector('.zoom').insertBefore(btn,document.getElementById('zIn'));btn.onclick=()=>{on=!on;btn.classList.toggle('on',on);draw()};
+ const lg=document.querySelector('.legend');if(lg){const a=document.createElement('div');a.innerHTML=`<span style="display:inline-block;width:14px;height:14px;background:${C};color:#fff;font-size:9px;font-weight:800;line-height:14px;text-align:center;border-radius:2px">W</span>Closure notice filed with the state (WARN)`;lg.appendChild(a)}
+ const list=document.getElementById('list');if(list){const b=document.createElement('div');b.className='warnbox';
+  b.innerHTML=`<h4>Closure notices to watch (${I.length})</h4><div class="sm">Sites in King County where an employer filed a closure notice (WARN) with the Washington Employment Security Department and the building could suit stages or a Hub. A notice is about jobs at the site; it doesn't mean the building is for sale. Checked ${esc(dt(WARN.asof))}.</div>`;
+  I.forEach(w=>{const r=document.createElement('button');r.type='button';r.className='it';r.innerHTML=`<b>${esc(w.co)}, ${esc(w.city)}</b><br>${esc(w.sf)} · ${esc(w.use)}<br><span class="sm">${esc(w.av)}</span>`;
+   r.onclick=()=>{if(!on)btn.click();const nw=W/6,nh=nw*vb.h/vb.w;setVB({x:X(w.lo)-nw/2,y:Y(w.la)-nh/2,w:nw,h:nh});mapbox.scrollIntoView({block:'nearest'});show(w)};b.appendChild(r)});
+  const n=list.querySelector('.note');if(n)list.insertBefore(b,n);else list.appendChild(b)}
+ draw();
+})();
+</script>
+<!--WARN-ADDON-END-->
 <!--NATCOMP-ADDON-START-->
 <style>
 .natbox{border:1px solid #d6e3dc;background:#f6fbf8;border-radius:8px;padding:9px 11px;margin:10px 0;font-size:12.5px}
